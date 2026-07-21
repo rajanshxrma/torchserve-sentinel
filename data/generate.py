@@ -32,27 +32,10 @@ from pathlib import Path
 
 from faker import Faker
 
-# The canonical entity type list for this project. src/torchserve_sentinel/labels.py
-# mirrors this exact list -- it is the single source of truth for the BIO tag
-# vocabulary and must be kept in sync if either changes.
-ENTITY_TYPES = [
-    "PERSON",
-    "EMAIL",
-    "PHONE",
-    "SSN",
-    "CREDIT_CARD",
-    "ADDRESS",
-    "IP_ADDRESS",
-]
-
-_TOKEN_RE = re.compile(r"\w+|[^\w\s]")
-
-
-def simple_tokenize(text: str) -> list[str]:
-    """Whitespace + punctuation tokenizer used for both gold BIO tagging and
-    for tests. Deliberately simple and dependency-free: words and individual
-    punctuation marks each become one token."""
-    return _TOKEN_RE.findall(text)
+# Re-exported: ENTITY_TYPES and simple_tokenize are canonically defined in
+# torchserve_sentinel.labels, which api.py also uses at serving time -- the
+# generator and the server must tokenize identically.
+from torchserve_sentinel.labels import ENTITY_TYPES, simple_tokenize  # noqa: F401
 
 
 def _entity_value(fake: Faker, entity_type: str) -> str:
