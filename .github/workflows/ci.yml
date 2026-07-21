@@ -109,6 +109,9 @@ jobs:
           print("smoke-train metrics look plausible:", last_epoch)
           PY
 
+      - name: Generate the data/v1 dataset
+        run: python data/generate.py --version v1 --seed 42 --train 7000 --val 1000 --test 1000
+
       - name: Run the slow (model-backed) API integration tests
         run: pytest test/test_api.py -m slow -v
 
