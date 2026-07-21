@@ -100,9 +100,7 @@ class MicroBatcher(Generic[T, R]):
 
             self.stats.batches_processed += 1
             self.stats.items_processed += len(items)
-            self.stats.max_observed_batch_size = max(
-                self.stats.max_observed_batch_size, len(items)
-            )
+            self.stats.max_observed_batch_size = max(self.stats.max_observed_batch_size, len(items))
 
             try:
                 results = self._predict_fn(items)

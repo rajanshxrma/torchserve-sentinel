@@ -32,9 +32,7 @@ from torchserve_sentinel.labels import ENTITY_TYPES
 _EPSILON = 1e-6
 
 
-def population_stability_index(
-    baseline: dict[str, float], current: dict[str, float]
-) -> float:
+def population_stability_index(baseline: dict[str, float], current: dict[str, float]) -> float:
     """PSI = sum over categories of (current% - baseline%) * ln(current% / baseline%).
 
     Zero-probability categories are clamped to a small epsilon on both sides

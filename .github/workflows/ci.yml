@@ -6,9 +6,12 @@ on:
 
 permissions: {}
 
+env:
+  PYTHON_VERSION: "3.11"
+
 jobs:
-  placeholder:
-    name: placeholder
+  lint:
+    name: lint
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -18,5 +21,107 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Note
-        run: echo "real jobs land in a later milestone (M8)"
+      - name: Setup Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install lint tools
+        run: pip install ruff black
+
+      - name: ruff check
+        run: ruff check .
+
+      - name: black --check
+        run: black --check .
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install CPU-only torch
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install project (+ dev and datagen extras)
+        run: pip install -e ".[dev,datagen]"
+
+      - name: Run fast test suite
+        run: pytest test/ -m "not slow" -v
+
+  smoke-train:
+    name: smoke-train
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install CPU-only torch
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install project (+ dev and datagen extras)
+        run: pip install -e ".[dev,datagen]"
+
+      - name: Generate a tiny synthetic dataset
+        run: python data/generate.py --version ci --seed 42 --train 200 --val 50 --test 50
+
+      - name: Run the fast CI smoke train
+        run: >
+          python -m torchserve_sentinel.train --smoke
+          --data-dir data/ci --output-dir models/ci-smoke
+
+      - name: Assert metrics.json was produced with plausible values
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          metrics = json.loads(Path("models/ci-smoke/metrics.json").read_text())
+          training = metrics["training"]
+
+          assert training["history"], "expected at least one epoch of history"
+          last_epoch = training["history"][-1]
+          assert 0.0 <= last_epoch["val_token_accuracy"] <= 1.0
+          assert last_epoch["val_loss"] >= 0.0
+          assert training["total_train_seconds"] < 120, "smoke train should be fast"
+          print("smoke-train metrics look plausible:", last_epoch)
+          PY
+
+      - name: Run the slow (model-backed) API integration tests
+        run: pytest test/test_api.py -m slow -v
+
+  docker-build:
+    name: docker-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Clone the code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Build image (no push)
+        run: docker build -f docker/Dockerfile -t torchserve-sentinel:ci .

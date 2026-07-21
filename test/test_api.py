@@ -114,6 +114,7 @@ def client(tmp_path_factory):
 # --- /health -----------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_health_returns_ok(client):
     response = client.get("/health")
     assert response.status_code == 200
@@ -127,6 +128,7 @@ def test_health_returns_ok(client):
 # --- /predict: happy paths -----------------------------------------------
 
 
+@pytest.mark.slow
 def test_predict_single_text(client):
     response = client.post("/predict", json={"text": "Please contact John Smith today."})
     assert response.status_code == 200
@@ -139,6 +141,7 @@ def test_predict_single_text(client):
         assert entity["start"] < entity["end"]
 
 
+@pytest.mark.slow
 def test_predict_batch_texts(client):
     texts = ["Call me at 555-0100.", "No sensitive data in this sentence."]
     response = client.post("/predict", json={"texts": texts})
@@ -150,6 +153,7 @@ def test_predict_batch_texts(client):
         assert isinstance(entities, list)
 
 
+@pytest.mark.slow
 def test_predict_entities_have_correct_character_offsets(client):
     text = "hello world"
     response = client.post("/predict", json={"text": text})
@@ -161,36 +165,43 @@ def test_predict_entities_have_correct_character_offsets(client):
 # --- /predict: malformed input handling -----------------------------------
 
 
+@pytest.mark.slow
 def test_predict_rejects_empty_body(client):
     response = client.post("/predict", json={})
     assert response.status_code == 422
 
 
+@pytest.mark.slow
 def test_predict_rejects_both_text_and_texts(client):
     response = client.post("/predict", json={"text": "a", "texts": ["b"]})
     assert response.status_code == 422
 
 
+@pytest.mark.slow
 def test_predict_rejects_blank_text(client):
     response = client.post("/predict", json={"text": "   "})
     assert response.status_code == 422
 
 
+@pytest.mark.slow
 def test_predict_rejects_empty_texts_list(client):
     response = client.post("/predict", json={"texts": []})
     assert response.status_code == 422
 
 
+@pytest.mark.slow
 def test_predict_rejects_non_string_entry_in_texts(client):
     response = client.post("/predict", json={"texts": [123]})
     assert response.status_code == 422
 
 
+@pytest.mark.slow
 def test_predict_rejects_oversized_text(client):
     response = client.post("/predict", json={"text": "a" * 6000})
     assert response.status_code == 422
 
 
+@pytest.mark.slow
 def test_predict_rejects_malformed_json(client):
     response = client.post(
         "/predict", content="not json", headers={"Content-Type": "application/json"}
@@ -201,6 +212,7 @@ def test_predict_rejects_malformed_json(client):
 # --- /metrics ---------------------------------------------------------------
 
 
+@pytest.mark.slow
 def test_metrics_exposes_expected_series(client):
     # Generate at least one observation for each metric first.
     client.post("/predict", json={"text": "Email me at test@example.com please."})

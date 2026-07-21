@@ -192,9 +192,7 @@ def train(cfg: TrainConfig) -> dict:
     val_ds = TokenClassificationDataset(val_examples, tokenizer, cfg.max_length)
     collate = make_collate_fn(tokenizer)
 
-    train_loader = DataLoader(
-        train_ds, batch_size=cfg.batch_size, shuffle=True, collate_fn=collate
-    )
+    train_loader = DataLoader(train_ds, batch_size=cfg.batch_size, shuffle=True, collate_fn=collate)
     val_loader = DataLoader(val_ds, batch_size=cfg.batch_size, shuffle=False, collate_fn=collate)
 
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg.lr)

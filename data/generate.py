@@ -235,7 +235,7 @@ def write_manifest(out_dir: Path, cfg: GenerationConfig, counts: dict[str, int])
         "",
         "## Format",
         "",
-        'Each line of `train.jsonl` / `val.jsonl` / `test.jsonl` is a JSON object:',
+        "Each line of `train.jsonl` / `val.jsonl` / `test.jsonl` is a JSON object:",
         "```",
         '{"tokens": ["Please", "contact", "John", "Smith", "..."], '
         '"tags": ["O", "O", "B-PERSON", "I-PERSON", "..."]}',
