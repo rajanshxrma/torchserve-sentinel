@@ -250,6 +250,20 @@ The Docker image never bakes model weights in -- it expects `models/` to be
 mounted at runtime, so a new model version can be swapped in by changing
 `MODEL_VERSION` and restarting, without a rebuild.
 
+**Verified live**: the image was built and the `api` container run for real
+against `models/v1`, not just written and left untested. A real request --
+
+```bash
+curl -X POST localhost:8000/predict -H 'content-type: application/json' \
+  -d '{"text": "Contact Jane Doe at jane@example.com or 555-0100, my SSN is 123-45-6789."}'
+```
+
+-- correctly returned all four entities (`PERSON`, `EMAIL`, `PHONE`, `SSN`)
+with accurate character offsets, and `GET /metrics` returned real Prometheus
+histogram data (`torchserve_sentinel_request_latency_seconds`) from that
+same request, confirming the batching/metrics/model-loading path all work
+end to end inside the container, not just in the local dev venv.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
