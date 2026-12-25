@@ -264,6 +264,8 @@ histogram data (`torchserve_sentinel_request_latency_seconds`) from that
 same request, confirming the batching/metrics/model-loading path all work
 end to end inside the container, not just in the local dev venv.
 
+If this was useful to you, a star on the repo helps other people find it.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
